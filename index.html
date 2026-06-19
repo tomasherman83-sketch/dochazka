@@ -6,297 +6,48 @@
     <title>Evidence Docházky</title>
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#2563eb">
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script><script src="https://cdn.tailwindcss.com"></script>
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2662/2662503.png">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+    
     <style>
-        .pin-dot { @apply w-4 h-4 rounded-full border-2 border-blue-600 inline-block mx-1; }
-        .pin-dot.filled { @apply bg-blue-600; }
+        .pin-dot { width: 1rem; height: 1rem; border-radius: 9999px; border: 2px solid #2563eb; display: inline-block; margin: 0 0.25rem; }
+        .pin-dot.filled { background-color: #2563eb; }
         .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
-        .day-cell { @apply p-2 text-center border cursor-pointer hover:bg-blue-100 transition text-sm; }
-        .day-selected { @apply bg-blue-500 text-white hover:bg-blue-600; }
-        .day-header { @apply text-center font-bold text-xs py-1 bg-gray-100 border; }
-        button:disabled { @apply opacity-30 cursor-not-allowed grayscale; }
+        .day-cell { padding: 0.5rem; text-align: center; border: 1px solid #e5e7eb; cursor: pointer; transition: background-color 0.2s; font-size: 0.875rem; }
+        .day-cell:hover { background-color: #dbeafe; }
+        .day-selected { background-color: #3b82f6; color: white; border-color: #3b82f6; }
+        .day-selected:hover { background-color: #2563eb; }
+        .day-header { text-align: center; font-weight: bold; font-size: 0.75rem; padding: 0.25rem 0; background-color: #f3f4f6; border: 1px solid #e5e7eb; }
+        button:disabled { opacity: 0.4; cursor: not-allowed; filter: grayscale(100%); }
     </style>
 </head>
-<body class="bg-gray-100 font-sans min-h-screen flex flex-col items-center p-4">
+<body class="bg-gray-100 font-sans min-h-screen flex flex-col items-center justify-center p-4">
 
-    <div id="toast" class="fixed top-4 bg-green-600 text-white px-6 py-3 rounded-xl shadow-lg font-semibold hidden z-50"></div>
+    <div id="toast" class="fixed top-4 bg-green-600 text-white px-6 py-3 rounded-xl shadow-lg font-semibold hidden z-50 transition-all"></div>
 
-    <div id="screen-pin" class="max-w-md w-full bg-white rounded-2xl shadow-xl p-6 text-center my-auto">
-        <h1 class="text-2xl font-bold text-gray-800 mb-6">Zadejte PIN</h1>
-        <div class="flex justify-center mb-8">
+    <div id="screen-pin" class="max-w-sm w-full bg-white rounded-2xl shadow-xl p-6 text-center">
+        <h1 class="text-2xl font-bold text-gray-800 mb-2">Docházka</h1>
+        <p class="text-sm text-gray-500 mb-6">Zadejte PIN (Admin: 2610)</p>
+        
+        <div class="flex justify-center mb-8 h-6 items-center">
             <span class="pin-dot" id="dot-0"></span>
             <span class="pin-dot" id="dot-1"></span>
             <span class="pin-dot" id="dot-2"></span>
             <span class="pin-dot" id="dot-3"></span>
         </div>
-        <div class="grid grid-cols-3 gap-3 max-w-[280px] mx-auto">
-            <button onclick="pressNum(1)" class="bg-gray-100 text-2xl font-bold p-5 rounded-xl active:bg-gray-200">1</button>
-            <button onclick="pressNum(2)" class="bg-gray-100 text-2xl font-bold p-5 rounded-xl active:bg-gray-200">2</button>
-            <button onclick="pressNum(3)" class="bg-gray-100 text-2xl font-bold p-5 rounded-xl active:bg-gray-200">3</button>
-            <button onclick="pressNum(4)" class="bg-gray-100 text-2xl font-bold p-5 rounded-xl active:bg-gray-200">4</button>
-            <button onclick="pressNum(5)" class="bg-gray-100 text-2xl font-bold p-5 rounded-xl active:bg-gray-200">5</button>
-            <button onclick="pressNum(6)" class="bg-gray-100 text-2xl font-bold p-5 rounded-xl active:bg-gray-200">6</button>
-            <button onclick="pressNum(7)" class="bg-gray-100 text-2xl font-bold p-5 rounded-xl active:bg-gray-200">7</button>
-            <button onclick="pressNum(8)" class="bg-gray-100 text-2xl font-bold p-5 rounded-xl active:bg-gray-200">8</button>
-            <button onclick="pressNum(9)" class="bg-gray-100 text-2xl font-bold p-5 rounded-xl active:bg-gray-200">9</button>
-            <button onclick="clearPin()" class="text-red-500 font-bold p-5">Smazat</button>
-            <button onclick="pressNum(0)" class="bg-gray-100 text-2xl font-bold p-5 rounded-xl active:bg-gray-200">0</button>
-        </div>
-    </div>
-
-    <div id="screen-user" class="max-w-md w-full bg-white rounded-2xl shadow-xl p-6 hidden">
-        <div class="flex justify-between items-center mb-6 border-b pb-4">
-            <h2 id="user-name" class="text-xl font-bold text-blue-800">Uživatel</h2>
-            <button onclick="logout()" class="text-xs text-gray-400">Zrušit</button>
-        </div>
-
-        <div class="grid grid-cols-1 gap-4 mb-8">
-            <button id="btn-prichod" onclick="logAction('prichod')" class="bg-green-600 text-white font-bold py-5 rounded-2xl shadow-lg text-xl">PŘÍCHOD</button>
-            <button id="btn-preruseni" onclick="logAction('preruseni_od')" class="bg-amber-500 text-white font-bold py-5 rounded-2xl shadow-lg text-xl">PŘERUŠENÍ</button>
-            <button id="btn-odchod" onclick="logAction('odchod')" class="bg-red-600 text-white font-bold py-5 rounded-2xl shadow-lg text-xl">ODCHOD</button>
-        </div>
-
-        <div class="border-t pt-4">
-            <h3 class="font-bold text-gray-700 mb-2">Hromadné zadání absence</h3>
-            <div class="flex justify-between items-center mb-2">
-                <button onclick="changeMonth(-1)" class="text-blue-600 font-bold px-2">&lt;</button>
-                <span id="calendar-month-year" class="font-semibold uppercase text-sm"></span>
-                <button onclick="changeMonth(1)" class="text-blue-600 font-bold px-2">&gt;</button>
-            </div>
-            <div id="calendar-container" class="mb-4"></div>
-            <div class="grid grid-cols-3 gap-2">
-                <button onclick="saveBulkAbsence('dovolená')" class="bg-gray-100 hover:bg-blue-100 text-[10px] font-bold py-2 rounded border">DOVOLENÁ</button>
-                <button onclick="saveBulkAbsence('neschopnost')" class="bg-gray-100 hover:bg-red-100 text-[10px] font-bold py-2 rounded border">NEMOC</button>
-                <button onclick="saveBulkAbsence('neplacené volno')" class="bg-gray-100 hover:bg-orange-100 text-[10px] font-bold py-2 rounded border">NEPLACENÉ</button>
-            </div>
-        </div>
-    </div>
-
-    <div id="screen-admin" class="max-w-4xl w-full bg-white rounded-2xl shadow-xl p-6 hidden">
-        <div class="flex justify-between items-center border-b pb-4 mb-6">
-            <h2 class="text-2xl font-bold text-gray-800">Administrace</h2>
-            <button onclick="logout()" class="bg-red-600 text-white px-4 py-2 rounded-xl text-sm">Zavřít</button>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm">
-            <div class="bg-gray-50 p-4 rounded-xl border">
-                <h3 class="font-bold mb-3 uppercase text-xs text-gray-500">Nový zaměstnanec</h3>
-                <input type="text" id="new-name" placeholder="Celé jméno" class="w-full border rounded-lg p-2 mb-2">
-                <input type="text" id="new-pin" placeholder="PIN (4 číslice)" maxlength="4" class="w-full border rounded-lg p-2 mb-3">
-                <button onclick="addEmployee()" class="w-full bg-blue-600 text-white font-bold py-2 rounded-lg">PŘIDAT</button>
-                <div id="admin-employees-list" class="mt-4 space-y-2"></div>
-            </div>
-
-            <div class="md:col-span-2">
-                <div class="flex flex-wrap gap-2 mb-4 bg-gray-50 p-3 rounded-xl border">
-                    <select id="admin-select-user" onchange="loadAdminLogs()" class="border rounded p-2 text-sm flex-grow"></select>
-                    <input type="month" id="export-month" onchange="loadAdminLogs()" class="border rounded p-2 text-sm">
-                    <button onclick="generatePDF()" class="bg-green-600 text-white px-4 py-2 rounded font-bold text-xs">PDF EXPORT</button>
-                </div>
-                <div class="overflow-y-auto max-h-[400px] border rounded-lg">
-                    <table class="w-full text-left text-xs">
-                        <thead class="bg-gray-100 sticky top-0">
-                            <tr>
-                                <th class="p-2 border">Datum</th>
-                                <th class="p-2 border">Čas</th>
-                                <th class="p-2 border">Typ</th>
-                                <th class="p-2 border">Akce</th>
-                            </tr>
-                        </thead>
-                        <tbody id="admin-logs-table"></tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <script>
-        const czechHolidays = ["01-01", "04-03", "04-06", "05-01", "05-08", "07-05", "07-06", "09-28", "10-28", "11-17", "12-24", "12-25", "12-26"];
-        let db = JSON.parse(localStorage.getItem('attendance_db')) || { employees: [], logs: [] };
-        let currentPin = "";
-        let loggedUser = null;
-        let selectedDates = [];
-        let viewDate = new Date();
-
-        function saveDB() { localStorage.setItem('attendance_db', JSON.stringify(db)); }
-        function showToast(msg) {
-            const t = document.getElementById('toast');
-            t.innerText = msg; t.classList.remove('hidden');
-            setTimeout(() => t.classList.add('hidden'), 3000);
-        }
-
-        // --- PIN LOGIKA ---
-        function pressNum(num) {
-            if (currentPin.length < 4) {
-                currentPin += num;
-                document.getElementById(`dot-${currentPin.length - 1}`).classList.add('filled');
-            }
-            if (currentPin.length === 4) {
-                setTimeout(verifyPin, 200);
-            }
-        }
-
-        function clearPin() {
-            currentPin = "";
-            for(let i=0; i<4; i++) document.getElementById(`dot-${i}`).classList.remove('filled');
-        }
-
-        function verifyPin() {
-            const pin = currentPin;
-            clearPin();
-
-            if (pin === "2610") {
-                switchScreen('screen-admin');
-                initAdmin();
-                return;
-            }
-
-            const user = db.employees.find(e => e.pin === pin);
-            if (user) {
-                loggedUser = user;
-                document.getElementById('user-name').innerText = user.name;
-                switchScreen('screen-user');
-                updateUserButtons();
-                renderCalendar();
-            } else {
-                showToast("❌ Neplatný PIN");
-            }
-        }
-
-        function switchScreen(id) {
-            ['screen-pin', 'screen-user', 'screen-admin'].forEach(s => document.getElementById(s).classList.add('hidden'));
-            document.getElementById(id).classList.remove('hidden');
-        }
-
-        function logout() {
-            loggedUser = null;
-            selectedDates = [];
-            switchScreen('screen-pin');
-        }
-
-        // --- STAVOVÁ LOGIKA TLAČÍTEK ---
-        function getUserState() {
-            const todayStr = new Date().toISOString().split('T')[0];
-            const todayLogs = db.logs.filter(l => l.userId === loggedUser.id && l.timestamp.startsWith(todayStr))
-                                     .sort((a,b) => new Date(a.timestamp) - new Date(b.timestamp));
-            
-            if (todayLogs.length === 0) return 'NONE';
-            
-            const lastLog = todayLogs[todayLogs.length - 1].type;
-            if (lastLog === 'prichod' || lastLog === 'preruseni_do') return 'WORKING';
-            if (lastLog === 'preruseni_od') return 'ON_BREAK';
-            if (lastLog === 'odchod') return 'FINISHED';
-            return 'NONE';
-        }
-
-        function updateUserButtons() {
-            const state = getUserState();
-            const bPrichod = document.getElementById('btn-prichod');
-            const bPreruseni = document.getElementById('btn-preruseni');
-            const bOdchod = document.getElementById('btn-odchod');
-
-            // Reset
-            bPrichod.disabled = bPreruseni.disabled = bOdchod.disabled = true;
-            bPrichod.innerText = "PŘÍCHOD";
-
-            if (state === 'NONE') {
-                bPrichod.disabled = false;
-            } else if (state === 'WORKING') {
-                bPreruseni.disabled = false;
-                bOdchod.disabled = false;
-            } else if (state === 'ON_BREAK') {
-                bPrichod.disabled = false;
-                bPrichod.innerText = "KONEC PŘERUŠENÍ";
-            } else if (state === 'FINISHED') {
-                // Po odchodu už ten den nic (případně povolit nový příchod pokud je to žádoucí)
-                showToast("Dnes již máte hotovo.");
-            }
-        }
-
-        function logAction(type) {
-            // Pokud se vracíme z přerušení, technicky je to "příchod zpět", 
-            // ale pro výpočty v PDF to budeme logovat jako preruseni_do
-            if (type === 'prichod' && getUserState() === 'ON_BREAK') {
-                type = 'preruseni_do';
-            }
-
-            db.logs.push({
-                userId: loggedUser.id,
-                timestamp: new Date().toISOString(),
-                type: type
-            });
-            saveDB();
-            showToast("Záznam uložen ✓");
-            logout(); // Přepnutí do pohotovosti
-        }
-
-        // --- KALENDÁŘ MULTI-SELECT ---
-        function renderCalendar() {
-            const container = document.getElementById('calendar-container');
-            const monthYearLabel = document.getElementById('calendar-month-year');
-            const year = viewDate.getFullYear();
-            const month = viewDate.getMonth();
-            
-            monthYearLabel.innerText = new Intl.DateTimeFormat('cs-CZ', { month: 'long', year: 'numeric' }).format(viewDate);
-            
-            const firstDay = new Date(year, month, 1).getDay() || 7; // Uprava na pondělí = 1
-            const daysInMonth = new Date(year, month + 1, 0).getDate();
-            
-            let html = `<div class="calendar-grid">`;
-            ['Po', 'Út', 'St', 'Čt', 'Pá', 'So', 'Ne'].forEach(d => html += `<div class="day-header">${d}</div>`);
-            
-            for (let i = 1; i < firstDay; i++) html += `<div class="day-cell border-none"></div>`;
-            
-            for (let d = 1; d <= daysInMonth; d++) {
-                const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-                const isSelected = selectedDates.includes(dateStr) ? 'day-selected' : '';
-                html += `<div class="day-cell ${isSelected}" onclick="toggleDate('${dateStr}')">${d}</div>`;
-            }
-            html += `</div>`;
-            container.innerHTML = html;
-        }
-
-        function toggleDate(dateStr) {
-            const idx = selectedDates.indexOf(dateStr);
-            if (idx > -1) selectedDates.splice(idx, 1);
-            else selectedDates.push(dateStr);
-            renderCalendar();
-        }
-
-        function changeMonth(dir) {
-            viewDate.setMonth(viewDate.getMonth() + dir);
-            renderCalendar();
-        }
-
-        function saveBulkAbsence(type) {
-            if (selectedDates.length === 0) return alert("Vyberte dny v kalendáři!");
-            
-            selectedDates.forEach(date => {
-                db.logs.push({
-                    userId: loggedUser.id,
-                    timestamp: new Date(date + "T08:00:00").toISOString(),
-                    type: type
-                });
-            });
-            saveDB();
-            showToast(`Uloženo: ${type}`);
-            logout();
-        }
-
-        // --- ADMIN LOGIKA ---
-        function initAdmin() {
-            if(!document.getElementById('export-month').value) {
-                document.getElementById('export-month').value = new Date().toISOString().substring(0, 7);
-            }
-            renderAdminEmployees();
-            updateAdminSelect();
-            loadAdminLogs();
-        }
-
-        function renderAdminEmployees() {
-            const list = document.getElementById('admin-employees-list');
-            list.innerHTML = db.employees.map(e => `
-                <div class="flex justify-between items-center p-2 bg-white rounded border text-[10px]">
-                    <span><strong>${e.name}</strong> (PIN: ${e.pin
+        
+        <div class="grid grid-cols-3 gap-3 max-w-[260px] mx-auto">
+            <button onclick="pressNum(1)" class="bg-gray-50 text-2xl font-bold p-5 rounded-xl shadow-sm active:bg-gray-200">1</button>
+            <button onclick="pressNum(2)" class="bg-gray-50 text-2xl font-bold p-5 rounded-xl shadow-sm active:bg-gray-200">2</button>
+            <button onclick="pressNum(3)" class="bg-gray-50 text-2xl font-bold p-5 rounded-xl shadow-sm active:bg-gray-200">3</button>
+            <button onclick="pressNum(4)" class="bg-gray-50 text-2xl font-bold p-5 rounded-xl shadow-sm active:bg-gray-200">4</button>
+            <button onclick="pressNum(5)" class="bg-gray-50 text-2xl font-bold p-5 rounded-xl shadow-sm active:bg-gray-200">5</button>
+            <button onclick="pressNum(6)" class="bg-gray-50 text-2xl font-bold p-5 rounded-xl shadow-sm active:bg-gray-200">6</button>
+            <button onclick="pressNum(7)" class="bg-gray-50 text-2xl font-bold p-5 rounded-xl shadow-sm active:bg-gray-200">7</button>
+            <button onclick="pressNum(8)" class="bg-gray-50 text-2xl font-bold p-5 rounded-xl shadow-sm active:bg-gray-200">8</button>
+            <button onclick="pressNum(9)" class="bg-gray-50 text-2xl font-bold p-5 rounded-xl shadow-sm active:bg-gray-200">9</button>
+            <button onclick="clearPin()" class="text-red-
